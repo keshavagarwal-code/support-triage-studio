@@ -1,0 +1,143 @@
+# Support Triage Studio — default config (Northbeam Messaging, fictional sample data)
+version: 1
+name: Northbeam Messaging
+description: Sample B2B messaging platform — message delivery, API/webhooks, templates, billing.
+categories:
+  - name: delivery_failure
+    description: A message failed to deliver, was not delivered, or never arrived at the recipient phone number.
+    severity: high
+    escalation_rule: handover_if_no_evidence
+    examples:
+      - "Message msg_abc12345 failed to deliver to +6591234567, status failed, recipient never received it"
+      - "Customer says their WhatsApp message was not delivered and the recipient phone never got it"
+      - "Delivery failed for msg_xyz98765, message undelivered, delivery status shows failed"
+      - "SMS not received by customer, message delivery failed, no delivery receipt"
+      - "Message stuck in sending, never delivered to recipient, delivery failure"
+  - name: api_webhook_error
+    description: API returns an error, webhook callback fails, endpoint timeout, or error code from the API.
+    severity: high
+    escalation_rule: handover_if_no_evidence
+    examples:
+      - "API returns 500 error ERR_API_500 when sending, webhook callback failing with timeout"
+      - "Webhook whk_abc12345 not firing, callback endpoint returns 502, API error code ERR_WEBHOOK_502"
+      - "Our API call fails with ERR_TIMEOUT_504, webhook delivery error, endpoint unreachable"
+      - "Webhook events not received, callback failing, API error 401 ERR_AUTH_401"
+  - name: template_policy_rejection
+    description: A message template was rejected, failed policy review, or was not approved.
+    severity: medium
+    escalation_rule: handover_if_no_evidence
+    examples:
+      - "Template tpl_order_confirmation was rejected, policy violation, template not approved"
+      - "Our template tpl_promo_offer failed policy review and was rejected for approval"
+      - "Template rejected by policy, tpl_welcome_msg not approved, category mismatch"
+      - "Message template approval denied, policy rejection for tpl_reminder_v2"
+  - name: account_billing
+    description: Billing, invoice, charge, payment, subscription, refund, or account charges question.
+    severity: high
+    escalation_rule: handover
+    examples:
+      - "We were charged twice on invoice, billing overcharge, account acc_billing01 charged incorrectly"
+      - "Invoice payment failed, billing dispute, charged for messages we did not send"
+      - "Refund request for billing, subscription charge wrong, account balance incorrect"
+      - "Billing question about invoice total, payment charged twice, please refund the charge"
+  - name: abuse_spam
+    description: Spam, abuse, unsolicited bulk messages, or a report that messages are spam.
+    severity: critical
+    escalation_rule: handover
+    examples:
+      - "Customers report our messages as spam, abuse report, unsolicited bulk messages sent"
+      - "Spam complaint, recipient reported abuse, bulk unsolicited messages flagged as spam"
+      - "Abuse team flagged account for spam, unsolicited marketing messages, spam report"
+  - name: feature_request
+    description: A request for a new feature, improvement, or capability that does not exist yet.
+    severity: low
+    escalation_rule: auto_answer
+    examples:
+      - "Feature request: please add scheduled messages, we would like message scheduling support"
+      - "Could you add a feature to export delivery reports, feature request for analytics dashboard"
+      - "We would like support for scheduled sending and template variables, new feature request"
+      - "Feature request: add bulk import of contacts and a scheduling feature"
+identifiers:
+  - name: message_id
+    regex: '\bmsg_[A-Za-z0-9]{6,}\b'
+    description: Message identifier, e.g. msg_abc12345
+    test_string: "Message msg_abc12345 failed"
+  - name: phone_number
+    regex: '\+\d{8,15}\b'
+    description: Recipient phone number in E.164 format
+    test_string: "to +6591234567"
+  - name: account_id
+    regex: '\bacc_[A-Za-z0-9]{6,}\b'
+    description: Northbeam account identifier
+    test_string: "account acc_billing01"
+  - name: template_name
+    regex: '\btpl_[a-z0-9_]+\b'
+    description: Message template name
+    test_string: "template tpl_order_confirmation"
+  - name: webhook_id
+    regex: '\bwhk_[A-Za-z0-9]{6,}\b'
+    description: Webhook identifier
+    test_string: "webhook whk_abc12345"
+  - name: error_code
+    regex: '\bERR[-_][A-Z0-9_-]+'
+    description: API / delivery error code
+    test_string: "error ERR_API_500"
+tools:
+  - name: get_message_status
+    description: Look up delivery status for a message id.
+    method: GET
+    url_template: "https://api.northbeam.example/v1/messages/{message_id}"
+    auth_type: bearer
+    input_mapping: {message_id: message_id}
+    categories: [delivery_failure]
+    requires_identifiers: [message_id]
+    mock_response: {status: failed, delivery_status: failed, reason: "recipient unreachable", message_id: "{message_id}"}
+    enabled: true
+  - name: search_logs
+    description: Search delivery/API logs by message id or error code.
+    method: GET
+    url_template: "https://api.northbeam.example/v1/logs?message_id={message_id}&error={error_code}"
+    auth_type: api_key
+    input_mapping: {message_id: message_id, error_code: error_code}
+    categories: [delivery_failure, api_webhook_error]
+    requires_identifiers: [message_id, error_code]
+    mock_response: {log_entries: 3, last_error: "{error_code}", message_id: "{message_id}", summary: "3 log entries found"}
+    enabled: true
+  - name: get_account
+    description: Look up account and billing summary.
+    method: GET
+    url_template: "https://api.northbeam.example/v1/accounts/{account_id}"
+    auth_type: bearer
+    input_mapping: {account_id: account_id}
+    categories: [account_billing]
+    requires_identifiers: [account_id]
+    mock_response: {account_id: "{account_id}", plan: "growth", balance_usd: 42.5, last_invoice_usd: 189.0}
+    enabled: true
+  - name: check_webhook_health
+    description: Check webhook endpoint health and recent failures.
+    method: GET
+    url_template: "https://api.northbeam.example/v1/webhooks/{webhook_id}/health"
+    auth_type: none
+    input_mapping: {webhook_id: webhook_id}
+    categories: [api_webhook_error]
+    requires_identifiers: [webhook_id]
+    mock_response: {webhook_id: "{webhook_id}", healthy: false, last_failure: "502 Bad Gateway", failures_24h: 7}
+    enabled: true
+  - name: get_template_status
+    description: Look up template approval / policy status.
+    method: GET
+    url_template: "https://api.northbeam.example/v1/templates/{template_name}"
+    auth_type: none
+    input_mapping: {template_name: template_name}
+    categories: [template_policy_rejection]
+    requires_identifiers: [template_name]
+    mock_response: {template_name: "{template_name}", status: rejected, policy_reason: "promotional content in utility category"}
+    enabled: true
+guardrails:
+  max_reply_chars: 1200
+  disallowed_topics: [password, credit card number, social security]
+  redact_pii_in_logs: true
+prompts:
+  system_prompt: "You are a support triage agent for Northbeam Messaging. Answer only from tool evidence. Never invent statuses, balances or template decisions."
+  answer_template: ""
+  handover_template: ""
