@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Support Triage Studio
+  </title>
+  <style>
+   *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f6f7f9;color:#1c2530}
+header{background:#14213d;color:#fff;padding:16px 24px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#c6d2e6;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:16px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+nav button{border:1px solid #cbd5e1;background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.active{background:#14213d;color:#fff;border-color:#14213d}
+section.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:17px}h3{margin:14px 0 6px;font-size:14px}
+label{display:block;font-size:12px;color:#475569;margin:10px 0 3px}
+input,textarea,select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:14px}
+textarea{min-height:64px}button.primary{background:#2563eb;color:#fff;border:0;padding:9px 16px;border-radius:8px;cursor:pointer}
+button.ghost{background:#fff;border:1px solid #cbd5e1;padding:7px 12px;border-radius:8px;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}
+.item{border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin:8px 0}
+.item b{font-size:14px}.muted{color:#64748b;font-size:13px}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.pass{color:#15803d;font-weight:700}.fail{color:#b91c1c;font-weight:700}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.tag{display:inline-block;background:#e0e7ff;border-radius:999px;padding:1px 8px;font-size:12px;margin-right:4px}
+.hidden{display:none}.ok{color:#15803d}.err{color:#b91c1c}
+  </style>
+ </head>
+ <body>
+  <header>
+   <h1>
+    Support Triage Studio
+   </h1>
+   <p>
+    Configurable AI support triage — Northbeam Messaging (sample data). No code changes to onboard a new team: edit the config.
+   </p>
+  </header>
+  <main>
+   <nav>
+    <button class="active" data-tab="triage">
+     Triage
+    </button>
+    <button data-tab="taxonomy">
+     Taxonomy
+    </button>
+    <button data-tab="identifiers">
+     Identifiers
+    </button>
+    <button data-tab="tools">
+     Tools
+    </button>
+    <button data-tab="scenarios">
+     Scenarios
+    </button>
+   </nav>
+   <div class="muted" id="status">
+   </div>
+   <section class="card" id="tab-triage">
+    <h2>
+     Try a ticket
+    </h2>
+    <label>
+     Ticket text
+    </label>
+    <textarea id="ticket">Message msg_abc12345 failed to deliver to +6591234567, status failed, recipient never received it.</textarea>
+    <div class="row" style="margin-top:10px">
+     <button class="primary" onclick="triage()">
+      Triage ticket
+     </button>
+     <select id="sample">
+      <option value="">
+       — or pick a sample —
+      </option>
+     </select>
+    </div>
+    <div id="triageOut">
+    </div>
+   </section>
+   <section class="card hidden" id="tab-taxonomy">
+    <h2>
+     Taxonomy — categories
+    </h2>
+    <p class="muted">
+     Each category needs a description and at least 2 examples. Escalation: auto_answer, handover, or handover_if_no_evidence.
+    </p>
+    <div id="catList">
+    </div>
+    <h3>
+     Add category
+    </h3>
+    <div class="row">
+     <div>
+      <label>
+       Name
+      </label>
+      <input id="ncName" placeholder="delivery_failure"/>
+     </div>
+     <div>
+      <label>
+       Severity
+      </label>
+      <select id="ncSev">
+       <option>
+        low
+       </option>
+       <option selected="">
+        medium
+       </option>
+       <option>
+        high
+       </option>
+       <option>
+        critical
+       </option>
+      </select>
+     </div>
+     <div>
+      <label>
+       Escalation
+      </label>
+      <select id="ncEsc">
+       <option>
+        auto_answer
+       </option>
+       <option selected="">
+        handover_if_no_evidence
+       </option>
+       <option>
+        handover
+       </option>
+      </select>
+     </div>
+    </div>
+    <label>
+     Description
+    </label>
+    <input id="ncDesc" placeholder="What this category covers"/>
+    <label>
+     Examples (one per line, at least 2)
+    </label>
+    <textarea id="ncEx" placeholder="Message failed to deliver
+Recipient never received it"></textarea>
+    <button class="primary" onclick="addCategory()">
+     Add category
+    </button>
+   </section>
+   <section class="card hidden" id="tab-identifiers">
+    <h2>
+     Identifiers — regexes
+    </h2>
+    <p class="muted">
+     Test a regex live against a sample string before saving.
+    </p>
+    <div id="idList">
+    </div>
+    <h3>
+     Add identifier
+    </h3>
+    <div class="row">
+     <div>
+      <label>
+       Name
+      </label>
+      <input id="niName" placeholder="message_id"/>
+     </div>
+     <div>
+      <label>
+       Regex
+      </label>
+      <input id="niRegex" placeholder="\bmsg_[A-Za-z0-9]{6,}\b"/>
+     </div>
+    </div>
+    <label>
+     Description
+    </label>
+    <input id="niDesc"/>
+    <label>
+     Test string
+    </label>
+    <input id="niTest" placeholder="Message msg_abc12345 failed"/>
+    <button class="ghost" onclick="testNewIdentifier()">
+     Test regex
+    </button>
+    <span id="niTestOut">
+    </span>
+    <br/>
+    <br/>
+    <button class="primary" onclick="addIdentifier()">
+     Add identifier
+    </button>
+   </section>
+   <section class="card hidden" id="tab-tools">
+    <h2>
+     Tools
+    </h2>
+    <p class="muted">
+     Tools run in mock mode by default — the configured mock response is returned with identifiers substituted. Real HTTP is only used when mock is disabled.
+    </p>
+    <div id="toolList">
+    </div>
+    <h3>
+     Add tool
+    </h3>
+    <div class="row">
+     <div>
+      <label>
+       Name
+      </label>
+      <input id="ntName" placeholder="get_message_status"/>
+     </div>
+     <div>
+      <label>
+       Method
+      </label>
+      <select id="ntMethod">
+       <option>
+        GET
+       </option>
+       <option>
+        POST
+       </option>
+      </select>
+     </div>
+     <div>
+      <label>
+       Auth
+      </label>
+      <select id="ntAuth">
+       <option>
+        none
+       </option>
+       <option>
+        bearer
+       </option>
+       <option>
+        api_key
+       </option>
+      </select>
+     </div>
+    </div>
+    <label>
+     Description
+    </label>
+    <input id="ntDesc"/>
+    <label>
+     URL template (use {identifier_name} placeholders)
+    </label>
+    <input id="ntUrl" placeholder="https://api.example/v1/messages/{message_id}"/>
+    <label>
+     Categories (comma-separated)
+    </label>
+    <input id="ntCats" placeholder="delivery_failure"/>
+    <label>
+     Requires identifiers (comma-separated, any one suffices)
+    </label>
+    <input id="ntReq" placeholder="message_id"/>
+    <label>
+     Mock response (JSON)
+    </label>
+    <textarea id="ntMock">{"status": "failed"}</textarea>
+    <button class="primary" onclick="addTool()">
+     Add tool
+    </button>
+   </section>
+   <section class="card hidden" id="tab-scenarios">
+    <h2>
+     Scenarios &amp; evals
+    </h2>
+    <p class="muted">
+     A scenario is a ticket plus what the agent should do. Run one or all; each check (category, identifiers, tools, outcome, grounded) is scored.
+    </p>
+    <div class="row">
+     <button class="primary" onclick="runScenarios()">
+      Run all scenarios
+     </button>
+     <span id="scenSummary" style="align-self:center">
+     </span>
+    </div>
+    <div id="scenList">
+    </div>
+    <h3>
+     Add scenario
+    </h3>
+    <label>
+     Ticket text
+    </label>
+    <textarea id="nsText"></textarea>
+    <div class="row">
+     <div>
+      <label>
+       Expected category
+      </label>
+      <input id="nsCat"/>
+     </div>
+     <div>
+      <label>
+       Expected outcome
+      </label>
+      <select id="nsOut">
+       <option>
+        answer
+       </option>
+       <option>
+        handover
+       </option>
+      </select>
+     </div>
+    </div>
+    <label>
+     Expected identifiers (JSON, e.g. {"message_id":["msg_abc12345"]})
+    </label>
+    <input id="nsIds" value="{}"/>
+    <label>
+     Expected tools (comma-separated)
+    </label>
+    <input id="nsTools" placeholder="get_message_status, search_logs"/>
+    <button class="primary" onclick="addScenario()">
+     Add scenario
+    </button>
+   </section>
+  </main>
+  <script>
+   let CFG=null, SCEN=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,m='GET',b){const r=await fetch(p,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});const t=await r.json().catch(()=>({}));if(!r.ok)throw new Error(t.detail||r.statusText);return t;}
+async function load(){CFG=await api('/config');SCEN=(await api('/scenarios')).scenarios;renderAll();$('status').textContent=`Config: ${esc(CFG.name)} v${CFG.version} · ${CFG.categories.length} categories · ${CFG.identifiers.length} identifiers · ${CFG.tools.length} tools · ${SCEN.length} scenarios`;
+const sel=$('sample');sel.innerHTML='<option value="">— or pick a sample —</option>';SCEN.slice(0,12).forEach(s=>{const o=document.createElement('option');o.value=s.ticket_text;o.textContent=s.id+' — '+s.name;sel.appendChild(o);});sel.onchange=e=>{$('ticket').value=e.target.value;};}
+async function saveCfg(){await api('/config','PUT',CFG);await load();$('status').textContent='Saved ✓ '+$('status').textContent;}
+function renderAll(){renderCats();renderIds();renderTools();renderScens();}
+function renderCats(){$('catList').innerHTML=CFG.categories.map((c,i)=>`<div class="item"><b>${esc(c.name)}</b> <span class="tag">${esc(c.severity)}</span><span class="tag">${esc(c.escalation_rule)}</span><button class="ghost" style="float:right" onclick="delCat(${i})">Delete</button><div class="muted">${esc(c.description)}</div><div class="mono">${c.examples.map(esc).join('<br>')}</div></div>`).join('');}
+function renderIds(){$('idList').innerHTML=CFG.identifiers.map((d,i)=>`<div class="item"><b>${esc(d.name)}</b> <span class="mono">${esc(d.regex)}</span><button class="ghost" style="float:right" onclick="delId(${i})">Delete</button><div class="muted">${esc(d.description||'')}</div><div class="row"><input id="test-${i}" placeholder="test string, e.g. ${esc(d.test_string||'')}" value="${esc(d.test_string||'')}"><button class="ghost" onclick="testId(${i})">Test</button><span id="testout-${i}"></span></div></div>`).join('');}
+function renderTools(){$('toolList').innerHTML=CFG.tools.map((t,i)=>`<div class="item"><b>${esc(t.name)}</b> <span class="tag">${esc(t.method)}</span><span class="tag">${esc(t.auth_type)}</span><button class="ghost" style="float:right" onclick="delTool(${i})">Delete</button><div class="muted">${esc(t.description)}</div><div class="mono">${esc(t.url_template||'')}</div><div class="muted">Categories: ${t.categories.map(esc).join(', ')||'—'} · Needs: ${t.requires_identifiers.map(esc).join(', ')||'—'}</div><div class="row"><input id="tt-${i}" placeholder='sample identifiers JSON, e.g. {"message_id":["msg_abc12345"]}'><button class="ghost" onclick="testTool(${i})">Test (mock)</button></div><div id="ttout-${i}"></div></div>`).join('');}
+function renderScens(){$('scenList').innerHTML=SCEN.map(s=>`<div class="item"><b>${esc(s.id)}</b> ${esc(s.name)} <button class="ghost" style="float:right" onclick="runOne('${esc(s.id)}')">Run</button><div class="muted">${esc(s.ticket_text)}</div><div class="muted">Expect: ${esc(s.expected_category)} · ${esc(s.expected_outcome)} · tools: ${s.expected_tools.map(esc).join(', ')||'none'}</div><div id="scen-${esc(s.id)}"></div></div>`).join('');}
+async function triage(){const r=await api('/triage','POST',{ticket_text:$('ticket').value});$('triageOut').innerHTML=`<h3>Result: ${esc(r.outcome)} — ${esc(r.category)} <span class="muted">(margin ${r.margin}, uncertain: ${r.uncertain})</span></h3><div>${r.category_scores.map(s=>`<span class="tag">${esc(s.name)} ${s.score}</span>`).join('')}</div><p class="muted">Identifiers: ${esc(JSON.stringify(r.identifiers))} · Tools: ${esc(r.tools_tried.join(', ')||'none')}</p><pre>${esc(r.reply)}</pre>`;}
+async function addCategory(){const ex=$('ncEx').value.split('\n').map(s=>s.trim()).filter(Boolean);if(ex.length<2)return alert('Need at least 2 examples');CFG.categories.push({name:$('ncName').value.trim(),description:$('ncDesc').value,examples:ex,severity:$('ncSev').value,escalation_rule:$('ncEsc').value});try{await saveCfg();}catch(e){alert('Invalid config: '+e.message);await load();}}
+async function delCat(i){if(!confirm('Delete this category?'))return;CFG.categories.splice(i,1);try{await saveCfg();}catch(e){alert(e.message);await load();}}
+async function addIdentifier(){CFG.identifiers.push({name:$('niName').value.trim(),regex:$('niRegex').value,description:$('niDesc').value,test_string:$('niTest').value});try{await saveCfg();}catch(e){alert('Invalid config: '+e.message);await load();}}
+async function delId(i){if(!confirm('Delete this identifier?'))return;CFG.identifiers.splice(i,1);try{await saveCfg();}catch(e){alert(e.message);await load();}}
+async function testId(i){const d=CFG.identifiers[i];const r=await api('/identifiers/test','POST',{name:d.name,sample:$('test-'+i).value});$('testout-'+i).innerHTML=r.matches?`<span class="ok">✓ ${esc(r.value)}</span>`:'<span class="err">✗ no match</span>';}
+async function testNewIdentifier(){try{const r=await fetch('/identifiers/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('niName').value,sample:$('niTest').value})});$('niTestOut').textContent=r.status===404?'(identifier not saved yet — save it to test via the list)':await r.text();}catch(e){$('niTestOut').textContent=e.message;}}
+async function addTool(){let mock={};try{mock=JSON.parse($('ntMock').value);}catch(e){return alert('Mock response is not valid JSON');}CFG.tools.push({name:$('ntName').value.trim(),description:$('ntDesc').value,method:$('ntMethod').value,url_template:$('ntUrl').value,auth_type:$('ntAuth').value,input_mapping:{},categories:$('ntCats').value.split(',').map(s=>s.trim()).filter(Boolean),requires_identifiers:$('ntReq').value.split(',').map(s=>s.trim()).filter(Boolean),mock_response:mock,enabled:true});try{await saveCfg();}catch(e){alert('Invalid config: '+e.message);await load();}}
+async function delTool(i){if(!confirm('Delete this tool?'))return;CFG.tools.splice(i,1);try{await saveCfg();}catch(e){alert(e.message);await load();}}
+async function testTool(i){let ids={};try{ids=JSON.parse($('tt-'+i).value||'{}');}catch(e){return alert('Identifiers JSON is invalid');}const r=await api('/tools/test','POST',{tool:CFG.tools[i].name,identifiers:ids});$('ttout-'+i).innerHTML=`<pre>${esc(JSON.stringify(r,null,2))}</pre>`;}
+async function runOne(id){const r=await api('/scenarios/run','POST',{id});showRun(r.results[0]);$('scenSummary').textContent=r.passed+' / '+r.total+' passed';}
+async function runScenarios(){const r=await api('/scenarios/run','POST',{});$('scenSummary').textContent=`${r.passed} / ${r.total} passed`;r.results.forEach(showRun);}
+function showRun(r){const el=$('scen-'+CSS.escape(r.id));if(!el)return;el.innerHTML=Object.entries(r.checks).map(([k,v])=>`<span class="${v?'pass':'fail'}">${v?'✓':'✗'} ${k}</span>`).join(' ')+` <span class="muted">actual: ${esc(r.actual.category)} / ${esc(r.actual.outcome)}</span>`;}
+async function addScenario(){let ids={};try{ids=JSON.parse($('nsIds').value||'{}');}catch(e){return alert('Identifiers JSON is invalid');}const sc={id:'S'+String(SCEN.length+1).padStart(2,'0'),name:'Added in Studio',ticket_text:$('nsText').value,expected_category:$('nsCat').value.trim(),expected_identifiers:ids,expected_tools:$('nsTools').value.split(',').map(s=>s.trim()).filter(Boolean),expected_outcome:$('nsOut').value};await api('/scenarios','POST',sc);await load();}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$('tab-'+b.dataset.tab).classList.remove('hidden');});
+load().catch(e=>$('status').textContent='Failed to load: '+e.message);
+  </script>
+ </body>
+</html>
